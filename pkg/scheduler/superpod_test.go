@@ -1729,6 +1729,23 @@ func TestResolveTaskIDSuperpodTotal(t *testing.T) {
 	})
 }
 
+func TestSuperpodOwnerAfterNonController(t *testing.T) {
+	resetSuperpodTestDevices(t)
+	task := makeGPUPod("pod", "default", "", 1)
+	task.OwnerReferences = []metav1.OwnerReference{
+		{Kind: "ConfigMap", Name: "metadata"},
+		{Kind: "Job", Name: "train", Controller: new(true)},
+	}
+	_, _, jobs := newSuperpodTestListers(t, &batchv1.Job{
+		ObjectMeta: metav1.ObjectMeta{Name: "train", Namespace: "default"},
+		Spec:       batchv1.JobSpec{Parallelism: new(int32(4))},
+	})
+	s := &Scheduler{jobLister: jobs}
+	total, err := s.resolveSuperpodTotalRequest(task, 1)
+	assert.NilError(t, err)
+	assert.Equal(t, int64(4), total)
+}
+
 func TestSuperpodOwnerReplicas(t *testing.T) {
 	resetSuperpodTestDevices(t)
 	replicas := int32(3)

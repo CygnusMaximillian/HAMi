@@ -27,6 +27,7 @@ import (
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
 	appslisters "k8s.io/client-go/listers/apps/v1"
 	resourcehelper "k8s.io/component-helpers/resource"
@@ -765,6 +766,9 @@ func (s *Scheduler) superpodOwnerReplicas(task *corev1.Pod) (int64, bool, error)
 		return 0, false, nil
 	}
 	owner := task.OwnerReferences[0]
+	if controller := metav1.GetControllerOfNoCopy(task); controller != nil {
+		owner = *controller
+	}
 	klog.V(4).InfoS("Superpod total request: resolving from owner reference",
 		"ownerKind", owner.Kind, "ownerName", owner.Name)
 	switch owner.Kind {
